@@ -421,7 +421,7 @@ const W=n=>{n=Math.round(n);const a=Math.abs(n),s=n<0?'-':'';if(!a)return '0';if
 const NW=()=>innerWidth<=760;
 function chartW(){if(NW())return 340;const main=document.querySelector('#main');if(main&&main.clientWidth>=200)return Math.max(640,Math.round(main.clientWidth-46));const wrap=document.querySelector('.wrap');const cw=wrap?wrap.clientWidth:Math.max(640,Math.min(1440,innerWidth)-48);const side=(!NW()&&typeof TAB!=='undefined'&&(TAB==='m'||TAB==='y'))?290:0;return Math.max(640,Math.round(cw-48-46-side))}
 const F=n=>Math.round(n).toLocaleString()+'원';const DOW='일월화수목금토';
-let SIDE_MO='',D,M,CF=null,SHOWALL=false,FS='date',TS='date',TAB='m',GL='b',NR=false,ED=null,KEY=null,OV={},ND=null,NL={},ST={},XL={add:{},del:[]},EX=[],XR=7,XD=null,BM=null,NV='day';
+let SIDE_MO='',D,M,CF=null,SHOWALL=false,FS='date',TS='date',TAB='m',GL='b',NR=false,ED=null,KEY=null,OV={},ND=null,NL={},ST={},XL={add:{},del:[]},EX=[],XR=7,XD=null,BM=null,NV='day',NCM=null;
 const KY=x=>GL=='s'?x.sc:x.c;
 const segX=(v,opts,code)=>`<div class="seg">${opts.map(([o,l])=>`<button class="${v==o?'on':''}" onclick="${code.replace('$',o)};draw()">${l}</button>`).join('')}</div>`;
 const seg=(v,k,opts)=>`<div class="seg">${opts.map(([o,l])=>`<button class="${v==o?'on':''}" onclick="${k}='${o}';draw()">${l}</button>`).join('')}</div>`;
@@ -865,6 +865,8 @@ function nutSlots(d){const ps=NPS(),rec=NL[d]||{},order=['아침 식후','아침
     const st=k>=n&&n?'ok':k>0?'pt':sk==its.length?'sk':'off';const t=st=='ok'?(tl.at(-1)||'먹음'):st=='pt'?`${k}/${n}${tl.length?' · '+tl.at(-1):''}`:st=='sk'?'스킵':'아직';
     return {tm,names:its.map(p=>p.short||p.name),st,t}})}
 function slotRow(label,st,t){return `<div class="slot"><span><i class="chk${st=='ok'?'':st=='pt'?' pt':' off'}">✓</i><span>${label}</span></span><span class="t">${t}</span></div>`}
+function ncm(){const cur=NTODAY().slice(0,7);if(!NCM||!/^\d{4}-\d{2}$/.test(NCM))NCM=cur;return NCM}
+function ncmShift(k){NCM=k<0?pm(ncm()):nm(ncm());draw()}
 function nutMonthCal(m){const t=NTODAY(),n=dim(m),f=new Date(m+'-01T12:00:00').getDay();let h=`<div class="wk">${[...DOW].map((c,i)=>`<span class="${i==0||i==6?'we':''}">${c}</span>`).join('')}</div><div class="ds">`;for(let i=0;i<f;i++)h+='<span></span>';
   for(let i=1;i<=n;i++){const ds=m+'-'+String(i).padStart(2,'0'),fu=ds>t,x=fu?null:nutDay(ds),c=fu?'fu':x.all?'ok':x.part?'pt':x.none?'sk':'';h+=`<span class="dd ${c}${ds==t?' td':''}"${fu?'':` data-nd="${ds}"`}>${i}</span>`}
   return h+'</div>'}
@@ -881,11 +883,11 @@ function bodyTab(){const td=NTODAY(),{gs,other,todayOther}=boGroups(),on=new Set
   gs.forEach((g,i)=>{const done=g.rows.length>0,slots=[...new Set(g.rows.map(x=>x.p).filter(Boolean))].join('·'),rl=g.rs.map(r=>BO_RL[r]).join(' · ');
     const it={y:g.y,k:g.name,on:done,v:done?boSum(g.rows):'아직',m:done?`<span class="st">함</span>${slots?' · '+esc(slots):''} · ${rl}`:`안 함 · ${rl}`};(i<3?L:Rr).push(it)});
   boPlace(L,86);boPlace(Rr,86);
-  const ss=nutSlots(td),mm=td.slice(0,7);
+  const ss=nutSlots(td),mm=ncm();
   const oth=other.length?`<div class="bo-leg">몸에 안 찍은 운동: ${other.map(k=>{const r=todayOther.filter(x=>x.k==k);return esc(k)+(r.length?' '+boSum(r):'')}).join(', ')}</div>`:'';
   return `<div class="card"><div class="ch"><h3>오늘 몸</h3><span class="ts">${+td.slice(5,7)}/${+td.slice(8)} ${DOW[new Date(td+'T12:00:00').getDay()]}</span></div><div class="bo-human"><div class="bo-labs l">${L.map(boLab).join('')}</div><div class="bo-fig">${boSvg(on,[...extra])}</div><div class="bo-labs r">${Rr.map(boLab).join('')}</div></div><div class="bo-leg">초록 점 = 오늘 함 · 회색 점 = 아직 · 운동은 운동 탭에서 기록해</div>${oth}</div>
 <div class="bo-g2"><div class="card"><div class="ch"><h3>오늘 영양제</h3><button class="lnk" onclick="TAB='n';ND=NTODAY();draw();scrollTo(0,0)">영양제 탭에서 체크 ›</button></div><div class="slots">${ss.length?ss.map(s=>slotRow(`${esc(s.tm)} · ${s.names.map(esc).join(' · ')}`,s.st,s.t)).join(''):'<div class="ts">등록된 영양제가 없어</div>'}</div></div>
-<div class="card bo-cal"><div class="ch"><h3>${ML(mm)} 복용</h3><span class="ts">칸에 <span class="dk">마우스를 올리면</span><span class="tc">누르면</span> 그날 기록</span></div>${nutMonthCal(mm)}<div class="bo-leg">초록 = 다 먹음 · 파랑 = 일부 · 빈칸 = 기록 없음</div></div></div>`}
+<div class="card bo-cal"><div class="ch"><div class="ndnav"><button type="button" class="btn" onclick="ncmShift(-1)" aria-label="이전달">‹</button><h3>${ML(mm)} 복용</h3><button type="button" class="btn" onclick="ncmShift(1)" aria-label="다음달">›</button></div><span class="ts">칸에 <span class="dk">마우스를 올리면</span><span class="tc">누르면</span> 그날 기록</span></div>${nutMonthCal(mm)}<div class="bo-leg">초록 = 다 먹음 · 파랑 = 일부 · 빈칸 = 기록 없음</div></div></div>`}
 
 function ovDaily(){const t=NTODAY(),ds=Array.from({length:7},(_,i)=>nadd(t,i-6)),v=ds.map(d=>D.T.filter(x=>x.d==d&&x.io=='out'&&!LV(x)).reduce((s,x)=>s+x.a,0));
   const w=chartW(),h=170,x0=NW()?42:54,rp=24,mx=Math.max(10000,...v)*1.15,X=i=>x0+i*(w-x0-rp)/6,Y=a=>h-a/mx*(h-14);
